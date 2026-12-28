@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>VELOCITY X</title>
+<meta name="claude:search" content="VELOCITY X is a browser 3D car racing game with an open world, circuit, street, drift, drag and Formula modes, a career, and a car garage with upgrades. Drive with the keyboard, a controller or touch controls on a phone.">
+<style>
+:root{--hud:1;--a:#00e5ff;--b:#ff2b6a;--bg:rgba(10,13,22,.86)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#07080c;color:#eef1f8;font:15px/1.45 system-ui,sans-serif}
+canvas#view{position:fixed;inset:0;touch-action:none}
+button,select,input{font:inherit;color:inherit}
+button,select{background:#1b2133;border:1px solid #333c58;border-radius:6px;padding:7px 14px;cursor:pointer}
+button:hover,button.on{border-color:var(--a);background:#173044}
+button:focus-visible,select:focus-visible{outline:2px solid #fff}
+button.primary{background:var(--b);border-color:var(--b);font-weight:700}
+[hidden]{display:none!important}
+#loading{position:fixed;inset:0;display:grid;place-items:center;font-size:20px;z-index:9;background:#07080c}
+#panel{position:fixed;inset:4vh max(4vw,calc(50vw - 440px));background:var(--bg);border:1px solid #29304a;border-radius:14px;overflow:auto;padding:0 22px 22px;backdrop-filter:blur(8px)}
+#panel.main{inset:0 auto 0 0;width:min(380px,100%);border:0;border-radius:0;background:linear-gradient(90deg,rgba(6,8,14,.95) 60%,transparent);padding:5vh 34px;backdrop-filter:none}
+#panel.side{inset:0 0 0 auto;width:min(440px,100%);border-radius:0}
+@media(max-width:800px){#panel.side{inset:45% 0 0 0;width:100%}}
+h1{font:italic 900 46px/1 system-ui;letter-spacing:1px;margin:0 0 4vh}h1 b{color:var(--b)}
+nav{display:flex;flex-direction:column;gap:6px;max-width:250px}
+nav button{text-align:left;font-size:17px;text-transform:uppercase;letter-spacing:2px}
+.now{color:#9aa4bd}
+header{display:flex;gap:14px;align-items:center;position:sticky;top:0;background:#0b0e18;padding:14px 0;z-index:2}
+header h2{margin:0;flex:1;font-style:italic;text-transform:uppercase}
+.credits{color:#ffd400;font-weight:700}
+h3{margin:14px 0 4px}.sub{color:#9aa4bd;margin:4px 0 10px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.card{text-align:left;padding:18px;display:flex;flex-direction:column;gap:6px;min-height:100px}
+.card strong{font-size:18px;font-style:italic}.card span{color:#9aa4bd}
+.form{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px 22px}
+label{display:flex;justify-content:space-between;align-items:center;gap:10px;text-transform:capitalize}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0;align-items:center}.col{flex-direction:column;max-width:300px;align-items:stretch}
+.list,.tabs{display:flex;flex-wrap:wrap;gap:6px}.list button,.tabs button,.opt button{font-size:13px;padding:5px 10px}
+.opt{margin:10px 0}.opt>span{display:block;color:#9aa4bd;margin-bottom:4px;white-space:pre}.opt>div{display:flex;flex-wrap:wrap;gap:5px}
+.swatches{display:flex;flex-wrap:wrap;gap:8px}.swatches button{width:32px;height:32px;padding:0;border-radius:50%;border:2px solid #fff5}.swatches input{width:44px;height:32px;padding:0;background:none;border:0}
+.bars{margin:10px 0}.bar{display:grid;grid-template-columns:82px 1fr 130px;gap:8px;align-items:center;font-size:13px}
+.bar i{height:6px;background:#232a40;border-radius:3px}.bar em{display:block;height:100%;background:linear-gradient(90deg,var(--a),var(--b));border-radius:3px}
+.bar b{text-align:right}.bar b.up{color:#39ff88}
+table{border-collapse:collapse;width:100%;max-width:520px}td{padding:6px 4px;border-bottom:1px solid #232a40}td+td{text-align:right;font-weight:700}
+.career{padding-left:20px}.career li{margin:8px 0}.career li>div{display:inline-flex;flex-direction:column;width:calc(100% - 140px);vertical-align:middle}.career span{color:#9aa4bd;font-size:13px}.career .locked{opacity:.45}
+#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 1px 4px #000}
+#info{position:absolute;top:12px;left:14px;background:var(--bg);border-left:4px solid var(--b);padding:8px 14px;min-width:190px;transform:scale(var(--hud));transform-origin:top left}
+#info div{display:flex;justify-content:space-between;gap:18px}#info span{color:#9aa4bd;font-size:12px;letter-spacing:1px}
+#map{position:absolute;top:12px;right:12px;width:calc(180px*var(--hud));aspect-ratio:1;background:rgba(8,10,16,.7);border-radius:50%;border:2px solid #fff3}
+#map.big{width:min(86vw,86vh);border-radius:12px;top:7vh;right:calc(50vw - min(43vw,43vh))}
+#dial{position:absolute;right:14px;bottom:14px;width:calc(260px*var(--hud));aspect-ratio:1}
+#progress{position:absolute;left:30%;right:30%;top:14px;height:6px;background:#0008;border-radius:3px}#progress i{display:block;height:100%;background:var(--a)}
+#centre{position:fixed;top:28%;width:100%;text-align:center;font:italic 900 72px system-ui;pointer-events:none;text-shadow:0 4px 18px #000}
+#warn{position:absolute;top:44%;width:100%;text-align:center;color:#ffb000;font-weight:800;font-size:24px}
+#hint{position:absolute;left:14px;bottom:10px;color:#dde;font-size:12px;opacity:.8;max-width:55%}
+#pausebtn{position:absolute;left:50%;top:28px;transform:translateX(-50%);pointer-events:auto;font-size:12px}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--bg);border:1px solid var(--a);border-radius:8px;padding:10px 18px;max-width:90vw;z-index:5}
+body.contrast{--bg:#000;--a:#ffe600;--b:#0072ff}body.contrast #hud{font-weight:700}
+@media(max-height:520px){#panel:not(.main):not(.side){inset:0;border-radius:0}#panel.main{padding:14px 24px}#panel.main h1{font-size:32px;margin-bottom:10px}#panel.main nav{display:grid;grid-template-columns:1fr 1fr;max-width:330px}#panel.main nav button{font-size:13px;letter-spacing:1px;padding:9px 10px}}
+</style>
+<link rel="stylesheet" href="css/mobile.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:wght@500;600;700&family=Saira+Condensed:ital,wght@0,700;0,800;1,700;1,800;1,900&display=swap">
+<link rel="stylesheet" href="css/theme.css">
+</head>
+<body>
+<div id="loading">Building the world…</div>
+<canvas id="view"></canvas>
+<div id="hud" hidden>
+  <div id="info"></div><div id="progress"><i></i></div>
+  <button id="pausebtn" type="button">Pause (Esc)</button>
+  <canvas id="map" width="600" height="600"></canvas>
+  <canvas id="dial" width="480" height="480"></canvas>
+  <div id="warn"></div>
+  <div id="hint">W A S D drive · Space handbrake · Shift/Ctrl (or E/Q) gears · C camera: <b id="camname"></b> · M map · R reset</div>
+</div>
+<div id="centre"></div>
+<div id="touch" hidden>
+  <div id="arrows" aria-label="Steering"><span class="ctl" data-dir="1"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M16 3 5 12l11 9z"/></svg></span><span class="ctl" data-dir="-1"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M8 3l11 9-11 9z"/></svg></span></div>
+  <div id="wheel" class="ctl" aria-label="Steering wheel"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="43" fill="none" stroke="#171a22" stroke-width="12"/><circle cx="50" cy="50" r="49" fill="none" stroke="#fff6" stroke-width="1.5"/><path d="M11 46q39-12 78 0l-2 10q-24 0-28 8l-3 27H44l-3-27q-4-8-28-8z" fill="#2a303e" stroke="#fff5"/><rect x="46" y="1" width="8" height="12" fill="#ff2b4e"/><circle cx="50" cy="52" r="9" fill="#0d1017" stroke="#00e5ff" stroke-width="2"/></svg></div>
+  <div id="pedals">
+    <button type="button" class="ctl round hand" data-hold="handbrake" aria-label="Handbrake"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="6"/><path d="M12 9v4M12 15.5v.1M4 5a10 10 0 0 0 0 14M20 5a10 10 0 0 1 0 14"/></svg><small>DRIFT</small></button>
+    <button type="button" class="ctl pedal brake" data-hold="brake" aria-label="Brake and reverse"><small>BRAKE</small></button>
+    <button type="button" class="ctl pedal gas" data-hold="throttle" aria-label="Accelerate"><small>GAS</small></button>
+  </div>
+  <div id="gears" class="gear"><button type="button" class="ctl round" data-tap="down" aria-label="Gear down">−</button><button type="button" class="ctl round" data-tap="up" aria-label="Gear up">+</button></div>
+  <div id="extras">
+    <button type="button" class="ctl icon" data-tap="camera" aria-label="Camera"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+    <button type="button" class="ctl icon" data-tap="reset" aria-label="Reset car"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v5h5"/></svg></button>
+    <button type="button" class="ctl icon" data-tap="pause" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M7 4h4v16H7zM14 4h4v16h-4z"/></svg></button>
+  </div>
+</div>
+<div id="rotate"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><rect x="20" y="8" width="24" height="44" rx="5"/><path d="M29 46h6M8 42a26 26 0 0 0 14 17M22 59l-9 1M22 59l-3-8"/></svg><b>TURN YOUR PHONE SIDEWAYS</b><span>Velocity X is played in landscape.</span><button type="button" id="gofull">PLAY IN FULL SCREEN</button></div>
+<div id="replaybar" hidden><button type="button" data-tap="camera">CAMERA</button><button type="button" data-tap="pause">EXIT REPLAY</button></div>
+<div id="panel" hidden></div>
+<div id="toast" hidden></div>
+<script src="js/three.min.js"></script>
+<script src="js/night.js"></script>
+<script src="js/data.js"></script>
+<script src="js/textures.js"></script>
+<script src="js/world.js"></script>
+<script src="js/car.js"></script>
+<script src="js/physics.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/main.js"></script>
+<script src="js/game.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/touch.js"></script>
+<script src="js/loop.js"></script>
+<script>document.getElementById('pausebtn').onclick=()=>UI.pause();</script>
+</body>
+</html>
